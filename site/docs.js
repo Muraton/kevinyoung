@@ -63,11 +63,11 @@ td img { width: 46px; height: 60px; object-fit: cover; border-radius: 4px; }
 <table><thead><tr><th></th><th>Модель</th><th>Цвет</th><th>Ростовки × цена</th><th class="r">Шт</th><th class="r">Сумма</th></tr></thead><tbody>
 ${o.items.map((i) => `<tr><td>${i.img ? `<img src="${esc(i.img)}">` : ""}</td>
   <td><b>${esc(i.id)}</b><br>${esc(i.name)}</td><td>${esc(i.color)}</td>
-  <td class="sz">${rows(i).map((r) => `${r.s}: ${r.n} × ${yuan(r.p)}`).join("<br>")}</td>
-  <td class="r">${i.pcs}</td><td class="r">${yuan(i.sum)}</td></tr>`).join("")}
+  <td class="sz">${rows(i).map((r) => `${r.s}: ${+r.n} × ${yuan(r.p)}`).join("<br>")}</td>
+  <td class="r">${+i.pcs}</td><td class="r">${yuan(i.sum)}</td></tr>`).join("")}
 </tbody></table>
-<div class="tot"><div><span>Товаров</span><span>${o.pcs} шт</span></div><div><span>Сумма</span><span>${yuan(o.subtotal)}</span></div>
-${o.pct ? `<div><span>Скидка ${o.pct}%</span><span>−${yuan(o.subtotal - o.total)}</span></div>` : ""}
+<div class="tot"><div><span>Товаров</span><span>${+o.pcs} шт</span></div><div><span>Сумма</span><span>${yuan(o.subtotal)}</span></div>
+${o.pct ? `<div><span>Скидка ${+o.pct}%</span><span>−${yuan(o.subtotal - o.total)}</span></div>` : ""}
 <div class="big"><span>К оплате</span><span>${yuan(o.total)}</span></div></div>
 <p class="f">Цены в юанях за штуку. ${o.no ? "" : "Черновик: заказ ещё не отправлен менеджеру."}</p>
 </body></html>`;
