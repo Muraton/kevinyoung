@@ -6,7 +6,7 @@ window.OrderDocs = (() => {
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const yuan = (n) => "¥" + Number(n).toLocaleString("ru-RU", { maximumFractionDigits: 2 });
   const title = (o) => (o.no ? `Заказ №${o.no}` : "Заказ (черновик)");
-  const fname = (o, ext) => `KEVIN-YOUNG-${o.no ? "zakaz-" + o.no : "chernovik"}-${new Date(o.date).toISOString().slice(0, 10)}.${ext}`;
+  const fname = (o, ext) => `KEVIN-YOUNG-${o.no ? "zakaz-" + o.no : "chernovik"}-${new Date(o.date).toLocaleDateString("sv")}.${ext}`;
   const rows = (i) => SIZES.filter((s) => i.qty[s]).map((s) => ({ s, n: i.qty[s], p: i.prices[s] }));
 
   async function xlsx(o) {
