@@ -47,9 +47,9 @@ Deno.serve(async (req) => {
     if (!p || !v) return json({ error: `Модель ${it?.id} не найдена — обновите страницу` }, 400);
     const qty: Record<string, number> = {};
     let sum = 0, pcs = 0;
-    for (const [size, raw] of Object.entries(it.qty ?? {})) {
-      const n = Math.floor(Number(raw));
-      if (!(size in v.prices) || !(n > 0) || n > 100_000) continue;
+    for (const size of Object.keys(v.prices)) { // порядок ростовок как в прайсе
+      const n = Math.floor(Number(it.qty?.[size]));
+      if ( || !(n > 0) || n > 100_000) continue;
       qty[size] = n; pcs += n; sum += n * v.prices[size];
     }
     if (pcs) items.push({ id: p.id, name: p.name, color: v.color, qty, prices: v.prices, pcs, sum });
