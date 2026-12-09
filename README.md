@@ -45,7 +45,7 @@ cd site && python -m http.server 8765
 GitHub Pages из ветки `gh-pages` (содержимое папки `site/`): https://muraton.github.io/kevinyoung/
 Supabase-проект: `nplhrmecqacprgczwqvw`, Telegram-бот @kevinyoung_orders_bot.
 
-Выложить изменения сайта:
+Выложить изменения сайта (сначала поднять `?v=N` у css/js в index.html и admin.html, иначе браузеры 10 минут держат старые файлы):
 ```
 git push origin main
 git subtree split --prefix site -b gh-pages && git push -f origin gh-pages
