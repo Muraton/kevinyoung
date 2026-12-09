@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KEVIN YOUNG — школьная форма 2027, опт</title>
+<meta name="description" content="Оптовый каталог школьной формы KEVIN YOUNG 2027: пиджаки, брюки, юбки, блузы, рубашки, поло. Цены по ростовкам, скидки от объёма.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="./"><span class="brand-mark">KY</span><span><b>KEVIN YOUNG</b><small>школьная форма · 2027</small></span></a>
+    <nav class="top-links">
+      <a id="videoLink" target="_blank" rel="noopener">Видео</a>
+      <a id="phoneLink" hidden></a>
+      <button class="cart-btn" id="cartBtn" aria-label="Корзина">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 7h12l-1 13H7L6 7Z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>
+        <span>Корзина</span><span class="badge" id="cartCount">0</span>
+      </button>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap">
+    <p class="eyebrow">Оптовый каталог</p>
+    <h1>Школьная форма,<br>в которой удобно учиться</h1>
+    <p class="lead">675 моделей для девочек и мальчиков. Цены в юанях за штуку по каждой ростовке. Скидка от суммы заказа — до 12%.</p>
+    <details class="tiers">
+      <summary>Скидки от объёма</summary>
+      <div id="tiersList"></div>
+    </details>
+  </div>
+</section>
+
+<main class="wrap">
+  <div class="filters" id="filters">
+    <div class="seg" id="sectionSeg" role="tablist"></div>
+    <input type="search" id="search" placeholder="Поиск: модель, изделие, ткань…" autocomplete="off">
+  </div>
+  <div class="chips" id="typeChips"></div>
+  <p class="count" id="count"></p>
+  <div class="grid" id="grid"></div>
+  <button class="more" id="more" hidden>Показать ещё</button>
+</main>
+
+<footer class="foot"><div class="wrap">KEVIN YOUNG · школьная форма 2027 · опт</div></footer>
+
+<!-- Карточка товара -->
+<dialog id="product" class="sheet">
+  <button class="x" data-close aria-label="Закрыть">×</button>
+  <div class="pd" id="pd"></div>
+</dialog>
+
+<!-- Корзина -->
+<dialog id="cart" class="drawer">
+  <div class="drawer-head"><h2 id="cartTitle">Корзина</h2><button class="x" data-close aria-label="Закрыть">×</button></div>
+  <div class="drawer-body" id="cartBody"></div>
+</dialog>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

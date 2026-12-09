@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Заказы — KEVIN YOUNG</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+  .login { max-width: 360px; margin: 12vh auto; background: #fff; padding: 32px; border-radius: 18px; }
+  .login h1, .ah h1 { font: 600 30px var(--serif); margin: 0 0 16px; }
+  .ah { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 24px 0 8px; }
+  .stats { display: flex; gap: 10px; flex-wrap: wrap; margin: 6px 0 16px; }
+  .stats button { border: 1px solid var(--line); background: #fff; border-radius: 12px; padding: 10px 16px; text-align: left; min-width: 120px; }
+  .stats button.on { border-color: var(--navy); box-shadow: inset 0 0 0 1px var(--navy); }
+  .stats b { display: block; font-size: 22px; }
+  .stats span { font-size: 12px; color: var(--mute); }
+  table.o { width: 100%; border-collapse: collapse; background: #fff; border-radius: var(--r); overflow: hidden; font-size: 14px; }
+  .o th { text-align: left; font-size: 12px; color: var(--mute); font-weight: 500; padding: 12px; background: #fbfaf7; }
+  .o td { padding: 12px; border-top: 1px solid var(--line); vertical-align: top; }
+  .o tr.row { cursor: pointer; }
+  .o tr.row:hover td { background: #fbfaf7; }
+  .o .num { font-weight: 700; white-space: nowrap; }
+  .o .r { text-align: right; white-space: nowrap; }
+  .st { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+  .st-new { background: #fdf0d5; color: #8a5a00; } .st-work { background: #dde8fb; color: #1f4b99; }
+  .st-done { background: #dcefe2; color: #22603a; } .st-cancel { background: #eee; color: #777; }
+  .det td { background: #fbfaf7; }
+  .det table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 12px; }
+  .det th, .det td td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+  .det .bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .det select, .det textarea, .login input { padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+  .det textarea { flex: 1; min-width: 240px; }
+  .login input { width: 100%; margin: 4px 0 12px; }
+  .wa { color: var(--green); font-weight: 600; text-decoration: none; }
+  @media (max-width: 760px) { .o .hide-m { display: none; } }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div class="toast" id="toast" role="status"></div>
+<script src="config.js"></script>
+<script type="module">
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const yuan = (n) => "¥" + Number(n).toLocaleString("ru-RU", { maximumFractionDigits: 2 });
+const STATUS = { new: "Новый", work: "В работе", done: "Выполнен", cancel: "Отменён" };
+const toast = (m) => { const t = $("#toast"); t.textContent = m; t.classList.add("on"); setTimeout(() => t.classList.remove("on"), 2500); };
+
+const cfg = window.SHOP || {};
+if (!cfg.supabaseUrl) { $("#app").innerHTML = `<div class="login"><h1>Админка</h1><p>Заполните supabaseUrl и supabaseAnonKey в config.js.</p></div>`; throw 0; }
+const sb = createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
+
+let orders = [], filter = "new", open = null;
+
+function loginView(msg = "") {
+  $("#app").innerHTML = `<form class="login" id="lf"><h1>Вход для администратора</h1>
+    <label>Email<input name="email" type="email" required autocomplete="username"></label>
+    <label>Пароль<input name="password" type="password" required autocomplete="current-password"></label>
+    <p class="err">${esc(msg)}</p><button class="btn wide">Войти</button></form>`;
+  $("#lf").onsubmit = async (e) => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.target));
+    const { error } = await sb.auth.signInWithPassword(f);
+    if (error) loginView("Неверный email или пароль"); else load();
+  };
+}
+
+async function load() {
+  const { data, error } = await sb.from("orders").select("*").order("id", { ascending: false }).limit(1000);
+  if (error) return loginView(error.message);
+  orders = data;
+  if (!orders.length && !(await isAdmin())) return loginView("Этот email не добавлен в таблицу admins");
+  render();
+}
+async function isAdmin() { const { data } = await sb.rpc("is_admin"); return !!data; }
+
+function render() {
+  const cnt = (s) => orders.filter((o) => o.status === s).length;
+  const list = filter === "all" ? orders : orders.filter((o) => o.status === filter);
+  $("#app").innerHTML = `
+    <div class="ah"><h1>Заказы</h1><div><button class="btn ghost" id="refresh">Обновить</button> <button class="link" id="logout">Выйти</button></div></div>
+    <div class="stats">${[...Object.keys(STATUS), "all"].map((s) => `<button data-f="${s}" class="${filter === s ? "on" : ""}">
+      <b>${s === "all" ? orders.length : cnt(s)}</b><span>${STATUS[s] || "Все"}</span></button>`).join("")}</div>
+    <table class="o"><thead><tr><th>№</th><th>Дата</th><th>Клиент</th><th class="hide-m">Город</th><th class="r">Шт</th><th class="r">Сумма</th><th>Статус</th></tr></thead><tbody>
+    ${list.map((o) => `<tr class="row" data-id="${o.id}"><td class="num">${o.id}</td>
+      <td>${new Date(o.created_at).toLocaleString("ru-RU", { dateStyle: "short", timeStyle: "short" })}</td>
+      <td>${esc(o.name)}<br><small>${esc(o.phone)}</small></td><td class="hide-m">${esc(o.city)}</td>
+      <td class="r">${o.pcs}</td><td class="r"><b>${yuan(o.total)}</b>${o.discount_pct ? `<br><small>−${o.discount_pct}%</small>` : ""}</td>
+      <td><span class="st st-${o.status}">${STATUS[o.status]}</span></td></tr>
+      ${open === o.id ? detail(o) : ""}`).join("") || `<tr><td colspan="7" style="text-align:center;color:var(--mute);padding:40px">Заказов нет</td></tr>`}
+    </tbody></table>`;
+}
+
+function detail(o) {
+  const phone = o.phone.replace(/\D/g, "");
+  return `<tr class="det"><td colspan="7">
+    <p><b>${esc(o.name)}</b> · <a href="tel:+${phone}">${esc(o.phone)}</a> · <a class="wa" target="_blank" rel="noopener" href="https://wa.me/${phone}">WhatsApp</a>
+    ${o.city ? " · " + esc(o.city) : ""}</p>
+    ${o.comment ? `<p>💬 ${esc(o.comment)}</p>` : ""}
+    <table><tr><th>Модель</th><th>Цвет</th><th>Ростовки</th><th class="r">Шт</th><th class="r">Сумма</th></tr>
+    ${o.items.map((i) => `<tr><td><b>${esc(i.id)}</b> ${esc(i.name)}</td><td>${esc(i.color)}</td>
+      <td>${Object.entries(i.qty).map(([s, n]) => `${s}: ${n} × ${yuan(i.prices[s])}`).join("<br>")}</td>
+      <td class="r">${i.pcs}</td><td class="r">${yuan(i.sum)}</td></tr>`).join("")}
+    <tr><td colspan="3">Сумма ${yuan(o.subtotal)}${o.discount_pct ? `, скидка ${o.discount_pct}%` : ""}</td><td class="r">${o.pcs}</td><td class="r"><b>${yuan(o.total)}</b></td></tr></table>
+    <div class="bar"><select data-status="${o.id}">${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${o.status === k ? "selected" : ""}>${v}</option>`).join("")}</select>
+      <textarea rows="1" data-note="${o.id}" placeholder="Заметка менеджера">${esc(o.admin_note)}</textarea>
+      <button class="btn" data-save="${o.id}">Сохранить</button>
+      <button class="btn ghost" data-csv="${o.id}">CSV</button></div></td></tr>`;
+}
+
+function csv(o) {
+  const rows = [["Модель", "Наименование", "Цвет", "Ростовка", "Кол-во", "Цена", "Сумма"]];
+  o.items.forEach((i) => Object.entries(i.qty).forEach(([s, n]) => rows.push([i.id, i.name, i.color, s, n, i.prices[s], n * i.prices[s]])));
+  rows.push([], ["Итого", "", "", "", o.pcs, "", o.subtotal], ["Скидка %", o.discount_pct], ["К оплате", o.total]);
+  const text = "﻿" + rows.map((r) => r.map((c) => `"${String(c ?? "").replace(/"/g, '""')}"`).join(";")).join("\n");
+  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([text], { type: "text/csv" })), download: `zakaz-${o.id}.csv` });
+  a.click();
+}
+
+document.addEventListener("click", async (e) => {
+  const t = e.target;
+  if (t.closest("#refresh")) return load();
+  if (t.closest("#logout")) { await sb.auth.signOut(); return loginView(); }
+  const f = t.closest("[data-f]"); if (f) { filter = f.dataset.f; return render(); }
+  if (t.dataset.csv) return csv(orders.find((o) => o.id == t.dataset.csv));
+  if (t.dataset.save) {
+    const id = +t.dataset.save;
+    const patch = { status: $(`[data-status="${id}"]`).value, admin_note: $(`[data-note="${id}"]`).value };
+    const { error } = await sb.from("orders").update(patch).eq("id", id);
+    if (error) return toast("Ошибка: " + error.message);
+    Object.assign(orders.find((o) => o.id === id), patch); toast("Сохранено"); return render();
+  }
+  const row = t.closest("tr.row"); if (row) { open = open === +row.dataset.id ? null : +row.dataset.id; render(); }
+});
+
+const { data: { session } } = await sb.auth.getSession();
+session ? load() : loginView();
+</script>
+</body>
+</html>
