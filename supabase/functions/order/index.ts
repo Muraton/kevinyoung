@@ -8,6 +8,8 @@ const TIERS: [number, number][] = [
   [3_800_000, 12], [3_200_000, 11], [2_500_000, 10], [1_800_000, 9], [1_200_000, 8],
   [800_000, 7], [600_000, 6], [400_000, 5], [250_000, 4], [150_000, 3], [60_000, 2],
 ];
+// явный порядок: JS и jsonb ставят ключ "170" раньше "116-128"
+const SIZES = ["116-128", "134-146", "152-164", "146-170", "170", "176", "182"];
 const discountPct = (sum: number) => TIERS.find(([from]) => sum >= from)?.[1] ?? 0;
 
 type Variant = { color: string; prices: Record<string, number> };
@@ -47,8 +49,7 @@ Deno.serve(async (req) => {
     if (!p || !v) return json({ error: `Модель ${it?.id} не найдена — обновите страницу` }, 400);
     const qty: Record<string, number> = {};
     let sum = 0, pcs = 0;
-    // явный список: JS ставит ключи-числа ("170") раньше строковых ("116-128")
-    for (const size of ["116-128", "134-146", "152-164", "146-170", "170", "176", "182"]) {
+    for (const size of SIZES) {
       if (!(size in v.prices)) continue;
       const n = Math.floor(Number(it.qty?.[size]));
       if (!(n > 0) || n > 100_000) continue;
@@ -73,7 +74,7 @@ Deno.serve(async (req) => {
   if (token && chat) {
     const lines = items.map((i) =>
       `• <b>${esc(i.id)}</b> ${esc(i.name)}, ${esc(i.color)}: ` +
-      Object.entries(i.qty).map(([s, n]) => `${s}×${n}`).join(", ") + ` = ¥${money(i.sum)}`);
+      SIZES.filter((s) => i.qty[s]).map((s) => `${s}×${i.qty[s]}`).join(", ") + ` = ¥${money(i.sum)}`);
     const text = [
       `🛒 <b>Заказ №${data.id}</b>`,
       `${esc(customer.name)}, ${esc(customer.phone)}`,
