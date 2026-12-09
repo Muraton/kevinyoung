@@ -42,4 +42,11 @@ cd site && python -m http.server 8765
 
 ## Хостинг
 
-Подойдёт любой статический хостинг для папки `site/`: GitHub Pages, Netlify, Vercel, Cloudflare Pages.
+GitHub Pages из ветки `gh-pages` (содержимое папки `site/`): https://muraton.github.io/kevinyoung/
+Supabase-проект: `nplhrmecqacprgczwqvw`, Telegram-бот @kevinyoung_orders_bot.
+
+Выложить изменения сайта:
+```
+git push origin main
+git subtree split --prefix site -b gh-pages && git push -f origin gh-pages
+```
