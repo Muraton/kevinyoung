@@ -34,6 +34,12 @@ language sql stable security definer set search_path = public as $$
   )
 $$;
 
+-- Проект создан без автодоступа API к новым таблицам: даём явно и минимально.
+revoke all on public.orders, public.admins from anon, authenticated;
+grant select, update (status, admin_note) on public.orders to authenticated;
+grant execute on function public.is_admin() to authenticated;
+grant select, insert on public.orders to service_role;  -- функция order
+
 drop policy if exists "admins read" on public.orders;
 create policy "admins read" on public.orders for select to authenticated using (public.is_admin());
 drop policy if exists "admins update" on public.orders;
