@@ -30,10 +30,10 @@ def main(dl, out):
                     if not src.exists() or src.stat().st_size != f["size"]:
                         href = api(f["path"].split(":", 1)[-1], "/download")["href"]
                         urllib.request.urlretrieve(href, src)
-                    # 432px по ширине, без звука (фоновая музыка): ~11 МБ на 6 минут
+                    # 432px по ширине, звук моно 64k: ~13 МБ на 6 минут
                     tmp = mp4.with_suffix(".part.mp4")  # оборвался — недоделанный файл не примем за готовый
                     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(src), "-vf", "scale=432:-2",
-                                    "-c:v", "libx264", "-preset", "veryfast", "-crf", "31", "-an",
+                                    "-c:v", "libx264", "-preset", "veryfast", "-crf", "31", "-c:a", "aac", "-b:a", "64k", "-ac", "1",
                                     "-movflags", "+faststart", str(tmp)], check=True)
                     tmp.replace(mp4)
                     subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", "8", "-i", str(mp4), "-frames:v", "1",
