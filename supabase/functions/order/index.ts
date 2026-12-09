@@ -49,7 +49,7 @@ Deno.serve(async (req) => {
     let sum = 0, pcs = 0;
     for (const size of Object.keys(v.prices)) { // порядок ростовок как в прайсе
       const n = Math.floor(Number(it.qty?.[size]));
-      if ( || !(n > 0) || n > 100_000) continue;
+      if (!(n > 0) || n > 100_000) continue;
       qty[size] = n; pcs += n; sum += n * v.prices[size];
     }
     if (pcs) items.push({ id: p.id, name: p.name, color: v.color, qty, prices: v.prices, pcs, sum });
