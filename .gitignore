@@ -1,0 +1,4 @@
+tools/peek.txt
+__pycache__/
+.env
+supabase/.temp/
