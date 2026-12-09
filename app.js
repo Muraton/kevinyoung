@@ -32,6 +32,21 @@ function swatch(color) {
   return `linear-gradient(135deg, ${parts[0]} 50%, ${parts[1]} 50%)`;
 }
 
+// Видео с Я.Диска сняты по категориям, не по моделям: изделие -> ключевые слова в имени папки
+const VIDEO_BASE = (window.SHOP || {}).videoBase || "";
+const VIDEO_KEYS = {
+  "брюки": ["брюки"], "рубашка": ["рубашк"], "поло": ["поло", "polo"], "футболка": ["футболк", "поло"],
+  "блузка": ["блуз"], "юбка": ["юбк"], "свитер": ["вязк"], "джемпер": ["вязк"], "водолазка": ["вязк"],
+  "бомбер/куртка": ["бомбер"], "куртка": ["бомбер"], "тренч": ["бомбер"], "худи": ["спортив"],
+  "пиджак": ["пиджак"], "жилет": ["жилет"], "платье": ["плать"], "сарафан": ["сарафан"], "фартук": ["фартук"],
+};
+let videos = [];
+function videosFor(p) {
+  const keys = VIDEO_KEYS[p.name] || [];
+  return videos.filter((v) => (p.section === "unisex" || v.section === p.section) &&
+    keys.some((k) => v.folder.toLowerCase().includes(k)));
+}
+
 let catalog = [], byId = new Map();
 const state = { section: "all", type: "", q: "", shown: PAGE };
 let cart = load();
@@ -48,6 +63,23 @@ function totals() {
   const sub = cart.reduce((s, l) => s + lineSum(l), 0);
   const pct = discountPct(sub);
   return { sub, pct, total: Math.round(sub * (100 - pct)) / 100, pcs: cart.reduce((s, l) => s + linePcs(l), 0) };
+}
+
+// заказ для бланка Excel/PDF (docs.js)
+function orderDoc(customer = {}, no = null) {
+  const t = totals();
+  const items = cart.map((l) => {
+    const p = byId.get(l.id), v = p.variants.find((v) => v.color === l.color);
+    return { id: p.id, name: p.name, color: l.color, img: p.img, qty: l.qty, prices: v.prices, pcs: linePcs(l), sum: lineSum(l) };
+  });
+  return { no, date: Date.now(), customer, items, pcs: t.pcs, subtotal: t.sub, pct: t.pct, total: t.total };
+}
+let lastOrder = null; // отправленный заказ — чтобы скачать бланк уже после очистки корзины
+const docBtns = `<div class="docs"><button type="button" class="btn ghost" data-doc="xlsx">⬇ Excel</button>
+  <button type="button" class="btn ghost" data-doc="pdf">⬇ PDF</button></div>`;
+function formCustomer() {
+  const f = $("#orderForm");
+  return f ? Object.fromEntries(["name", "phone", "city", "comment"].map((k) => [k, f.elements[k].value.trim()])) : {};
 }
 
 function toast(msg) {
@@ -110,13 +142,13 @@ function openProduct(id, color) {
     const q = draft[cur] || {};
     const sum = Object.entries(q).reduce((s, [k, n]) => s + (v.prices[k] || 0) * n, 0);
     const pcs = Object.values(q).reduce((s, n) => s + n, 0);
-    $("#pd").innerHTML = `
-      <div class="pd-ph">${p.img ? `<img src="${p.img}" alt="${esc(p.name)} ${esc(p.id)}">` : ""}</div>
-      <div class="pd-info">
+    $("#pdInfo").innerHTML = `
         <p class="eyebrow">${SECTIONS[p.section]} · ${esc(p.id)}</p>
         <h2>${esc(p.name)}</h2>
         ${tags.length ? `<div class="tags">${tags.map((t) => `<span>${esc(t)}</span>`).join("")}</div>` : ""}
         <p class="comp"><b>Состав:</b> ${esc(p.composition)}</p>
+        ${vids.length ? `<p class="lbl">Видеообзор категории</p><div class="vids">${vids.map((x, i) =>
+          `<button data-vid="${i}" aria-label="Видео ${i + 1}"><img src="${VIDEO_BASE + x.poster}" alt="" loading="lazy"><span>▶</span></button>`).join("")}</div>` : ""}
         <p class="lbl">Цвет</p>
         <div class="colors">${p.variants.map((x) => `<button class="${x.color === cur ? "on" : ""}" data-color="${esc(x.color)}"><i style="background:${swatch(x.color)}"></i>${esc(x.color)}${draft[x.color] && Object.values(draft[x.color]).some(Boolean) ? " ✓" : ""}</button>`).join("")}</div>
         <p class="lbl">Количество по ростовкам</p>
@@ -127,8 +159,7 @@ function openProduct(id, color) {
           <td class="ls">${q[s] ? yuan(q[s] * v.prices[s]) : "—"}</td></tr>`).join("")}
         </tbody></table>
         <div class="pd-foot"><div><span>${pcs} шт</span><b>${yuan(sum)}</b></div>
-          <button class="btn" id="addBtn">${existing ? "Обновить корзину" : "В корзину"}</button></div>
-      </div>`;
+          <button class="btn" id="addBtn">${existing ? "Обновить корзину" : "В корзину"}</button></div>`;
   };
   const setQty = (s, n) => {
     const step = STEP[s];
@@ -136,11 +167,18 @@ function openProduct(id, color) {
     draft[cur] = { ...(draft[cur] || {}), [s]: n };
     if (!n) delete draft[cur][s];
   };
+  const vids = videosFor(p);
+  $("#pd").innerHTML = `<div class="pd-ph" id="pdPh">${p.img ? `<img src="${p.img}" alt="${esc(p.name)} ${esc(p.id)}">` : ""}</div><div class="pd-info" id="pdInfo"></div>`;
   draw();
   const pd = $("#pd");
   pd.onclick = (e) => {
     const b = e.target.closest("button"); if (!b) return;
-    if (b.dataset.color) { cur = b.dataset.color; draw(); }
+    if (b.dataset.vid) {
+      const x = vids[+b.dataset.vid];
+      $("#pdPh").innerHTML = `<video src="${VIDEO_BASE + x.file}" poster="${VIDEO_BASE + x.poster}" controls autoplay muted playsinline></video>`;
+      $("#pdPh").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+    else if (b.dataset.color) { cur = b.dataset.color; draw(); }
     else if (b.dataset.inc) { setQty(b.dataset.inc, ((draft[cur] || {})[b.dataset.inc] || 0) + STEP[b.dataset.inc]); draw(); }
     else if (b.dataset.dec) { setQty(b.dataset.dec, ((draft[cur] || {})[b.dataset.dec] || 0) - STEP[b.dataset.dec]); draw(); }
     else if (b.id === "addBtn") {
@@ -189,6 +227,7 @@ function renderCart() {
       <div class="tot"><span>Итого</span><span>${yuan(t.total)}</span></div>
       ${nt ? `<div class="prog"><i style="width:${Math.min(100, (t.sub / nt[0]) * 100)}%"></i></div>
         <p class="hint">До скидки ${nt[1]}% осталось ${yuan(nt[0] - t.sub)}</p>` : ""}
+      ${docBtns}
     </div>
     <form id="orderForm" class="order" novalidate>
       <h3>Оформление заказа</h3>
@@ -219,10 +258,12 @@ async function submitOrder(form) {
     });
     const res = await r.json().catch(() => ({}));
     if (!r.ok || !res.ok) throw new Error(res.error || "Не удалось отправить заказ. Попробуйте ещё раз.");
+    lastOrder = orderDoc({ name: f.name, phone: f.phone, city: f.city, comment: f.comment }, res.id);
     cart = []; save();
     $("#cartTitle").textContent = "Спасибо!";
     $("#cartBody").innerHTML = `<div class="empty done"><div class="ok">✓</div><p>Заказ <b>№${res.id}</b> принят.</p>
-      <p class="hint">Менеджер свяжется с вами по номеру ${esc(f.phone)}.</p><button class="btn ghost" data-close>Вернуться в каталог</button></div>`;
+      <p class="hint">Менеджер свяжется с вами по номеру ${esc(f.phone)}.</p>
+      <p class="hint">Скачайте бланк заказа:</p>${docBtns}<button class="btn ghost" data-close>Вернуться в каталог</button></div>`;
   } catch (e) {
     err.textContent = e.message;
     btn.disabled = false; btn.textContent = "Отправить заказ";
@@ -242,6 +283,13 @@ document.addEventListener("click", (e) => {
   if (c) return openProduct(c.dataset.id);
   if (t.closest("#more")) { state.shown += PAGE; renderGrid(); return; }
   if (t.closest("#cartBtn")) { renderCart(); $("#cart").showModal(); return; }
+  if (t.dataset.doc) {
+    const o = cart.length ? orderDoc(formCustomer()) : lastOrder;
+    if (!o) return;
+    if (t.dataset.doc === "pdf") OrderDocs.pdf(o);
+    else OrderDocs.xlsx(o).catch(() => toast("Не удалось создать Excel, проверьте интернет"));
+    return;
+  }
   if (t.dataset.del) { cart.splice(+t.dataset.del, 1); save(); renderCart(); return; }
   if (t.dataset.edit) { const l = cart[+t.dataset.edit]; $("#cart").close(); openProduct(l.id, l.color); }
 });
@@ -261,6 +309,7 @@ $("#search").addEventListener("input", (e) => {
   if (cfg.phone) Object.assign($("#phoneLink"), { hidden: false, href: "tel:" + cfg.phone.replace(/[^\d+]/g, ""), textContent: cfg.phone });
   $("#tiersList").innerHTML = [...TIERS].reverse().map(([from, pct]) =>
     `<span>от ${from >= 1e6 ? from / 1e6 + " млн" : from / 1e3 + " тыс"} ¥ — <b>${pct}%</b></span>`).join("");
+  if (VIDEO_BASE) fetch(VIDEO_BASE + "videos.json").then((r) => r.json()).then((v) => (videos = v)).catch(() => {});
   catalog = await (await fetch("catalog.json")).json();
   byId = new Map(catalog.map((p) => [p.id, p]));
   cart = cart.filter((l) => byId.has(l.id)); // модель убрали из каталога — убираем из корзины
