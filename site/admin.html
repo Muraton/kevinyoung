@@ -41,6 +41,7 @@
 <div class="wrap" id="app"></div>
 <div class="toast" id="toast" role="status"></div>
 <script src="config.js"></script>
+<script src="docs.js"></script>
 <script type="module">
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -110,16 +111,16 @@ function detail(o) {
     <div class="bar"><select data-status="${o.id}">${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${o.status === k ? "selected" : ""}>${v}</option>`).join("")}</select>
       <textarea rows="1" data-note="${o.id}" placeholder="Заметка менеджера">${esc(o.admin_note)}</textarea>
       <button class="btn" data-save="${o.id}">Сохранить</button>
-      <button class="btn ghost" data-csv="${o.id}">CSV</button></div></td></tr>`;
+      <button class="btn ghost" data-xlsx="${o.id}">⬇ Excel</button>
+      <button class="btn ghost" data-pdf="${o.id}">⬇ PDF</button></div></td></tr>`;
 }
 
-function csv(o) {
-  const rows = [["Модель", "Наименование", "Цвет", "Ростовка", "Кол-во", "Цена", "Сумма"]];
-  o.items.forEach((i) => SIZES.filter((s) => i.qty[s]).map((s) => [s, i.qty[s]]).forEach(([s, n]) => rows.push([i.id, i.name, i.color, s, n, i.prices[s], n * i.prices[s]])));
-  rows.push([], ["Итого", "", "", "", o.pcs, "", o.subtotal], ["Скидка %", o.discount_pct], ["К оплате", o.total]);
-  const text = "﻿" + rows.map((r) => r.map((c) => `"${String(c ?? "").replace(/"/g, '""')}"`).join(";")).join("\n");
-  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([text], { type: "text/csv" })), download: `zakaz-${o.id}.csv` });
-  a.click();
+// заказ из базы -> формат бланка docs.js (фото берём из каталога сайта)
+let imgs = null;
+async function doc(o) {
+  imgs ??= await fetch("catalog.json").then((r) => r.json()).then((c) => Object.fromEntries(c.map((p) => [p.id, p.img]))).catch(() => ({}));
+  return { no: o.id, date: o.created_at, customer: { name: o.name, phone: o.phone, city: o.city, comment: o.comment },
+    items: o.items.map((i) => ({ ...i, img: imgs[i.id] })), pcs: o.pcs, subtotal: +o.subtotal, pct: o.discount_pct, total: +o.total };
 }
 
 document.addEventListener("click", async (e) => {
@@ -127,7 +128,8 @@ document.addEventListener("click", async (e) => {
   if (t.closest("#refresh")) return load();
   if (t.closest("#logout")) { await sb.auth.signOut(); return loginView(); }
   const f = t.closest("[data-f]"); if (f) { filter = f.dataset.f; return render(); }
-  if (t.dataset.csv) return csv(orders.find((o) => o.id == t.dataset.csv));
+  if (t.dataset.xlsx) return OrderDocs.xlsx(await doc(orders.find((o) => o.id == t.dataset.xlsx))).catch((e) => toast("Excel: " + e.message));
+  if (t.dataset.pdf) return OrderDocs.pdf(await doc(orders.find((o) => o.id == t.dataset.pdf)));
   if (t.dataset.save) {
     const id = +t.dataset.save;
     const patch = { status: $(`[data-status="${id}"]`).value, admin_note: $(`[data-note="${id}"]`).value };
