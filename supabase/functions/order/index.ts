@@ -47,7 +47,9 @@ Deno.serve(async (req) => {
     if (!p || !v) return json({ error: `Модель ${it?.id} не найдена — обновите страницу` }, 400);
     const qty: Record<string, number> = {};
     let sum = 0, pcs = 0;
-    for (const size of Object.keys(v.prices)) { // порядок ростовок как в прайсе
+    // явный список: JS ставит ключи-числа ("170") раньше строковых ("116-128")
+    for (const size of ["116-128", "134-146", "152-164", "146-170", "170", "176", "182"]) {
+      if (!(size in v.prices)) continue;
       const n = Math.floor(Number(it.qty?.[size]));
       if (!(n > 0) || n > 100_000) continue;
       qty[size] = n; pcs += n; sum += n * v.prices[size];
