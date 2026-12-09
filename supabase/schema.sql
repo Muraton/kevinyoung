@@ -27,7 +27,11 @@ alter table public.admins enable row level security;
 -- Читать и менять статус могут только админы из таблицы admins.
 create or replace function public.is_admin() returns boolean
 language sql stable security definer set search_path = public as $$
-  select exists (select 1 from admins where email = auth.jwt() ->> 'email')
+  -- email только подтверждённый: иначе кто-то мог бы зарегистрироваться на email админа раньше него
+  select exists (
+    select 1 from admins a join auth.users u on lower(u.email) = lower(a.email)
+    where u.id = auth.uid() and u.email_confirmed_at is not null
+  )
 $$;
 
 drop policy if exists "admins read" on public.orders;
