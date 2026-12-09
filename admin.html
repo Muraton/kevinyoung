@@ -47,6 +47,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const yuan = (n) => "¥" + Number(n).toLocaleString("ru-RU", { maximumFractionDigits: 2 });
+const SIZES = ["116-128", "134-146", "152-164", "146-170", "170", "176", "182"]; // jsonb меняет порядок ключей
 const STATUS = { new: "Новый", work: "В работе", done: "Выполнен", cancel: "Отменён" };
 const toast = (m) => { const t = $("#toast"); t.textContent = m; t.classList.add("on"); setTimeout(() => t.classList.remove("on"), 2500); };
 
@@ -103,7 +104,7 @@ function detail(o) {
     ${o.comment ? `<p>💬 ${esc(o.comment)}</p>` : ""}
     <table><tr><th>Модель</th><th>Цвет</th><th>Ростовки</th><th class="r">Шт</th><th class="r">Сумма</th></tr>
     ${o.items.map((i) => `<tr><td><b>${esc(i.id)}</b> ${esc(i.name)}</td><td>${esc(i.color)}</td>
-      <td>${Object.entries(i.qty).map(([s, n]) => `${s}: ${n} × ${yuan(i.prices[s])}`).join("<br>")}</td>
+      <td>${SIZES.filter((s) => i.qty[s]).map((s) => `${s}: ${i.qty[s]} × ${yuan(i.prices[s])}`).join("<br>")}</td>
       <td class="r">${i.pcs}</td><td class="r">${yuan(i.sum)}</td></tr>`).join("")}
     <tr><td colspan="3">Сумма ${yuan(o.subtotal)}${o.discount_pct ? `, скидка ${o.discount_pct}%` : ""}</td><td class="r">${o.pcs}</td><td class="r"><b>${yuan(o.total)}</b></td></tr></table>
     <div class="bar"><select data-status="${o.id}">${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${o.status === k ? "selected" : ""}>${v}</option>`).join("")}</select>
@@ -114,7 +115,7 @@ function detail(o) {
 
 function csv(o) {
   const rows = [["Модель", "Наименование", "Цвет", "Ростовка", "Кол-во", "Цена", "Сумма"]];
-  o.items.forEach((i) => Object.entries(i.qty).forEach(([s, n]) => rows.push([i.id, i.name, i.color, s, n, i.prices[s], n * i.prices[s]])));
+  o.items.forEach((i) => SIZES.filter((s) => i.qty[s]).map((s) => [s, i.qty[s]]).forEach(([s, n]) => rows.push([i.id, i.name, i.color, s, n, i.prices[s], n * i.prices[s]])));
   rows.push([], ["Итого", "", "", "", o.pcs, "", o.subtotal], ["Скидка %", o.discount_pct], ["К оплате", o.total]);
   const text = "﻿" + rows.map((r) => r.map((c) => `"${String(c ?? "").replace(/"/g, '""')}"`).join(";")).join("\n");
   const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([text], { type: "text/csv" })), download: `zakaz-${o.id}.csv` });
