@@ -147,7 +147,7 @@ function openProduct(id, color) {
         <h2>${esc(p.name)}</h2>
         ${tags.length ? `<div class="tags">${tags.map((t) => `<span>${esc(t)}</span>`).join("")}</div>` : ""}
         <p class="comp"><b>Состав:</b> ${esc(p.composition)}</p>
-        ${vids.length ? `<p class="lbl">Видеообзор категории</p><div class="vids">${vids.map((x, i) =>
+        ${vids.length ? `<p class="lbl">Фото и видеообзор категории</p><div class="vids">${p.img ? `<button data-photo aria-label="Фото"><img src="${p.img}" alt=""><span class="ph-lbl">Фото</span></button>` : ""}${vids.map((x, i) =>
           `<button data-vid="${i}" aria-label="Видео ${i + 1}"><img src="${VIDEO_BASE + x.poster}" alt="" loading="lazy"><span>▶</span></button>`).join("")}</div>` : ""}
         <p class="lbl">Цвет</p>
         <div class="colors">${p.variants.map((x) => `<button class="${x.color === cur ? "on" : ""}" data-color="${esc(x.color)}"><i style="background:${swatch(x.color)}"></i>${esc(x.color)}${draft[x.color] && Object.values(draft[x.color]).some(Boolean) ? " ✓" : ""}</button>`).join("")}</div>
@@ -173,9 +173,12 @@ function openProduct(id, color) {
   const pd = $("#pd");
   pd.onclick = (e) => {
     const b = e.target.closest("button"); if (!b) return;
-    if (b.dataset.vid) {
+    if (b.hasAttribute("data-photo")) {
+      $("#pdPh").innerHTML = `<img src="${p.img}" alt="${esc(p.name)} ${esc(p.id)}">`;
+    }
+    else if (b.dataset.vid) {
       const x = vids[+b.dataset.vid];
-      $("#pdPh").innerHTML = `<video src="${VIDEO_BASE + x.file}" poster="${VIDEO_BASE + x.poster}" controls autoplay muted playsinline></video>`;
+      $("#pdPh").innerHTML = `<video src="${VIDEO_BASE + x.file}?a=1" poster="${VIDEO_BASE + x.poster}" controls autoplay playsinline></video>`;
       $("#pdPh").scrollIntoView({ behavior: "smooth", block: "start" });
     }
     else if (b.dataset.color) { cur = b.dataset.color; draw(); }
