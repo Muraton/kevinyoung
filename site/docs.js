@@ -10,7 +10,7 @@ window.OrderDocs = (() => {
   const rows = (i) => SIZES.filter((s) => i.qty[s]).map((s) => ({ s, n: i.qty[s], p: i.prices[s] }));
 
   async function xlsx(o) {
-    const X = await import("https://cdn.sheetjs.com/xlsx-0.20.3/package/xlsx.mjs");
+    const X = await import(new URL("vendor/xlsx.mjs", document.baseURI).href);
     const c = o.customer || {};
     const aoa = [
       ["KEVIN YOUNG — школьная форма 2027", "", "", "", "", "", ""],
