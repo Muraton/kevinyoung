@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Заказы — KEVIN YOUNG</title>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=6">
+<link href="fonts/fonts.css" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=7">
 <style>
   .login { max-width: 360px; margin: 12vh auto; background: #fff; padding: 32px; border-radius: 18px; }
   .login h1, .ah h1 { font: 600 30px var(--serif); margin: 0 0 16px; }
@@ -40,10 +40,11 @@
 <body>
 <div class="wrap" id="app"></div>
 <div class="toast" id="toast" role="status"></div>
-<script src="config.js?v=6"></script>
-<script src="docs.js?v=6"></script>
+<script src="config.js?v=7"></script>
+<script src="docs.js?v=7"></script>
+<script src="vendor/supabase.js"></script>
 <script type="module">
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+const { createClient } = window.supabase;
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
